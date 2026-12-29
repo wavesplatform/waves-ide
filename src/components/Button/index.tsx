@@ -35,7 +35,7 @@ export default class Button extends React.Component<IButtonProps> {
                 trigger={['click']}
                 overlay={dropdownData}
             >
-                <button disabled={disabled} className={styles['drop-block']}>></button>
+                <button disabled={disabled} className={styles['drop-block']}>&gt;</button>
             </Dropdown>
             }
         </div>;

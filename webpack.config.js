@@ -1,208 +1,113 @@
 const webpack = require('webpack');
-const copy = require('copy-webpack-plugin');
+const CopyPlugin = require('copy-webpack-plugin');
 const path = require('path');
-const HtmlWebpackPlugin = require('html-webpack-plugin');
-const HtmlWebpackExternalsPlugin = require('html-webpack-externals-plugin');
+const fs = require('fs');
 const ForkTsCheckerWebpackPlugin = require('fork-ts-checker-webpack-plugin');
-const CleanWebpackPlugin = require('clean-webpack-plugin');
-const BundleAnalyzerPlugin = require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
+const { BundleAnalyzerPlugin } = require('webpack-bundle-analyzer');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
-const OptimizeCssAssetsPlugin = require('optimize-css-assets-webpack-plugin');
-const TerserPlugin = require('terser-webpack-plugin');
 
-const flavors = {
-    prod: {
-        mode: 'production',
-        monacoPath: 'node_modules/monaco-editor/min/vs',
-        plugins: [
-            new webpack.DefinePlugin({
-                'process.env.NODE_ENV': '"production"'
-            }),
-            new MiniCssExtractPlugin({filename: "[name].[contentHash].css"})
-        ],
-    },
-    dev: {
-        mode: 'development',
-        monacoPath: 'node_modules/monaco-editor/dev/vs',
-        plugins: []
-    },
-    bundleAnalyze: {
-        plugins: [
-            new BundleAnalyzerPlugin()
-        ]
-    }
-};
-
-module.exports = (args) => {
-
-    let flavorsInBuild = ['dev'];
-
-    if (typeof args === 'string') {
-        flavorsInBuild = args.split(',')
-    }
-
-    const notFound = flavorsInBuild.filter(f => !flavors[f]);
-    if (notFound.length > 0) {
-        console.log('\x1b[31m\033[1m%s\x1b[0m', `ERROR: [${notFound.join(', ')}] not found in flavors`);
-        return {}
-    }
-    const conf = Object.assign({}, ...flavorsInBuild.map(f => flavors[f]));
-
-    conf.plugins = flavorsInBuild.map(f => flavors[f].plugins).reduce((a, b) => a.concat(b));
-
-    const outputPath = path.resolve(__dirname, 'dist');
+module.exports = (env = {}) => {
+    const production = !!env.prod;
+    const rideBundle = 'vendor/@waves/ride-js/dist/ride.min.js';
 
     return {
-        entry: {
-            app: './src/index.tsx'
-        },
-        mode: conf.mode,
+        entry: {app: './src/index.tsx'},
+        mode: production ? 'production' : 'development',
         output: {
-            filename:'[name].[hash].bundle.js',
-            // chunkFilename: '[name].[chunkhash].bundle.js',
+            filename: '[name].[contenthash].bundle.js',
             publicPath: '/',
-            path: outputPath,
-            pathinfo: false
+            path: path.resolve(__dirname, 'dist'),
+            clean: true
         },
         plugins: [
-            new copy([
+            new CopyPlugin({patterns: [
                 {from: 'build'},
-                // {from: 'web'},
-                {from: 'src/assets', to: 'assets'}
-            ]),
-            new HtmlWebpackPlugin({
-                template: 'template.html',
-                hash: true,
-                production: conf.mode === 'production'
-            }),
-            new HtmlWebpackExternalsPlugin({
-              externals: [
-                {
-                  module: 'react',
-                  entry:  conf.mode === 'production' ? 'umd/react.production.min.js' :'umd/react.development.js' ,
-                  global: 'React'
-                },
-                {
-                  module: 'react-dom',
-                  entry: conf.mode === 'production' ?  'umd/react-dom.production.min.js' : 'umd/react-dom.development.js',
-                  global: 'ReactDOM'
-                },
-                {
-                  module: '@waves/ride-js',
-                  entry: 'dist/ride.min.js',
-                  global: 'RideJS'
-                }
-              ],
-              hash: true
-            }),
-            new CleanWebpackPlugin('dist'),
+                {from: 'src/assets', to: 'assets'},
+                {from: 'node_modules/@waves/ride-js/dist/ride.min.js', to: rideBundle}
+            ]}),
+            new webpack.ProvidePlugin({Buffer: ['buffer', 'Buffer']}),
             new ForkTsCheckerWebpackPlugin(),
-            new webpack.HotModuleReplacementPlugin()
-        ].concat(conf.plugins),
-
-        //Enable sourcemaps for debugging webpack's output.
-        devtool: conf.mode === 'development' ? 'eval' : undefined,
-
+            ...(production ? [new MiniCssExtractPlugin({filename: '[name].[contenthash].css'})] : []),
+            ...(env.bundleAnalyze ? [new BundleAnalyzerPlugin()] : []),
+            compiler => {
+                compiler.hooks.thisCompilation.tap('IndexHtml', compilation => {
+                    const template = path.resolve(__dirname, 'template.html');
+                    compilation.fileDependencies.add(template);
+                    compilation.hooks.processAssets.tap({
+                        name: 'IndexHtml',
+                        stage: webpack.Compilation.PROCESS_ASSETS_STAGE_SUMMARIZE
+                    }, () => {
+                        const files = compilation.entrypoints.get('app').getFiles();
+                        const html = fs.readFileSync(template, 'utf8')
+                            .replace(/<!-- production -->([\s\S]*?)<!-- end production -->/, production ? '$1' : '')
+                            .replace('<!-- styles -->', files.filter(f => f.endsWith('.css'))
+                                .map(f => `<link rel="stylesheet" href="${f}">`).join('\n'))
+                            .replace('<!-- scripts -->', [rideBundle, ...files.filter(f => f.endsWith('.js'))]
+                                .map(f => `<script src="${f}"></script>`).join('\n'));
+                        compilation.emitAsset('index.html', new webpack.sources.RawSource(html));
+                    });
+                });
+            }
+        ],
+        devtool: production ? false : 'eval',
         resolve: {
-            //Add '.ts' and '.tsx' as resolvable extensions.
-            //Add '.ts' and '.tsx' as resolvable extensions.
             extensions: ['.ts', '.tsx', '.js', '.json', '.jsx', '.css'],
             alias: {
-                '@components': path.resolve(__dirname, "./src/components"),
-                '@services': path.resolve(__dirname, "./src/services"),
-                '@src': path.resolve(__dirname, "./src"),
-                '@stores': path.resolve(__dirname, "./src/stores"),
-                '@utils': path.resolve(__dirname, "./src/utils")
+                '@components': path.resolve(__dirname, './src/components'),
+                '@services': path.resolve(__dirname, './src/services'),
+                '@src': path.resolve(__dirname, './src'),
+                '@stores': path.resolve(__dirname, './src/stores'),
+                '@utils': path.resolve(__dirname, './src/utils')
             }
         },
-        stats: {
-            warningsFilter: /export .* was not found in/
-        },
-        optimization: {
-            minimize: true,
-            minimizer: [
-                new OptimizeCssAssetsPlugin(),
-                new TerserPlugin()
-            ]
-        },
-
         module: {
             rules: [
                 {
                     test: /\.(png|jpg|svg|gif)$/,
-                    loader: "url-loader?limit=1000&name=assets/img/[name].[ext]",
+                    type: 'asset',
+                    parser: {dataUrlCondition: {maxSize: 1000}},
+                    generator: {filename: 'assets/img/[name][ext]'}
                 },
                 {
                     test: /\.tsx?$/,
                     exclude: /node_modules/,
-                    use: [
-                        {
-                            loader: 'ts-loader',
-                            options: {
-                                transpileOnly: true,
-                                experimentalWatchApi: true,
-                            },
-                        },
-                    ],
+                    loader: 'ts-loader',
+                    options: {transpileOnly: true}
                 },
                 {
                     test: /\.less$/,
                     use: [
-                        conf.mode === 'production' ? MiniCssExtractPlugin.loader : {loader: "style-loader"},
+                        production ? MiniCssExtractPlugin.loader : 'style-loader',
                         {
-                            loader: "css-loader",
+                            loader: 'css-loader',
                             options: {
-                                modules: true,
-                                localIdentName: '[folder]__[local]--[hash:base64:5]',
+                                modules: {namedExport: false, localIdentName: '[folder]__[local]--[hash:base64:5]'}
                             }
                         },
-                        {loader: "less-loader",
-                            options: {
-                                // modifyVars: themeVariables,
-                                root: path.resolve(__dirname, './')
-                            }
-                        },
+                        'less-loader'
                     ]
                 },
                 {
-                    include: /rc-collapse|rc-select|rc-tree|react-perfect-scrollbar|rc-dialog|rc-notification|rc-dropdown|rc-menu|rc-tooltip|rc-tabs|src|repl|normalize|antd/,
                     test: /\.css$/,
                     use: [
-                        require.resolve('style-loader'),
-                        {
-                            loader: require.resolve('css-loader'),
-                            options: {
-                                importLoaders: 1,
-                            },
-                        },
-                        {
-                            loader: require.resolve('postcss-loader'),
-                            options: {
-                                // Necessary for external CSS imports to work
-                                // https://github.com/facebookincubator/create-react-app/issues/2677
-                                ident: 'postcss',
-                                plugins: () => [
-                                    require('postcss-flexbugs-fixes'),
-                                    require('postcss-inline-svg'),
-                                ],
-                            },
-                        },
-                    ],
-                },
+                        'style-loader',
+                        {loader: 'css-loader', options: {importLoaders: 1}},
+                        {loader: 'postcss-loader', options: {
+                            postcssOptions: {plugins: [require('postcss-flexbugs-fixes')]}
+                        }}
+                    ]
+                }
             ]
         },
         externals: {
+            '@waves/ride-js': 'RideJS',
             'monaco-editor': 'monaco',
-            'monaco-editor/esm/vs/editor/editor.api': 'monaco',
+            'monaco-editor/esm/vs/editor/editor.api': 'monaco'
         },
         devServer: {
             hot: true,
             historyApiFallback: true,
-            proxy: {
-                '/api': {
-                    target: 'http://localhost:3000'
-                }
-            }
+            proxy: [{context: ['/api'], target: 'http://localhost:3000'}]
         }
-    }
+    };
 };

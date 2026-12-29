@@ -63,7 +63,7 @@ function parse(content: string) {
     } catch (e) {
         return {
             compilation: {
-                error: e.message
+                error: e instanceof Error ? e.message : String(e)
             },
             parsingResult: []
         };

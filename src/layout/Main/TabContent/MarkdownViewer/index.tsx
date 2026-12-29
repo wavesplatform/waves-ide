@@ -20,7 +20,7 @@ export default class MarkdownViewer extends React.Component <IProps> {
             ? <Scrollbar className={styles.root}>
                 <ReactMarkdown
                     className={styles.markdownEditor}
-                    source={file && file.content || this.props.content}
+                    children={file && file.content || this.props.content || ''}
                     linkTarget={'_blank'}
                 />
             </Scrollbar>

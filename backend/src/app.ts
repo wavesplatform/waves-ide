@@ -8,13 +8,7 @@ import logger from './util/logger';
 
 // db setup
 const dbUri = MONGODB_URI || '';
-const dbOptions: mongoose.ConnectionOptions = {
-    useNewUrlParser: true,
-    bufferMaxEntries: 0,
-    reconnectInterval: 5000,
-    reconnectTries: Number.MAX_VALUE
-};
-mongoose.connect(dbUri, dbOptions).then(
+mongoose.connect(dbUri).then(
     () => { /** ready to use. The `mongoose.connect()` promise resolves to undefined. */
     },
 ).catch(err => {

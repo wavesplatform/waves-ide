@@ -267,9 +267,9 @@ class TransactionSigning extends React.Component<ITransactionEditorProps, ITrans
             }
         } catch (e) {
             // Todo: library should implement custom error field with array of validation errors
-            result.error = e.message;
+            result.error = e instanceof Error ? e.message : String(e);
             try {
-                result.error = JSON.parse(e.message)
+                result.error = JSON.parse(result.error)
                     .map((msg: string | { message: string, dataPath: string }) => typeof msg === 'string'
                         ? msg
                         : `${msg.dataPath} ${msg.message}`.trim()).join(', ');

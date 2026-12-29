@@ -7,7 +7,7 @@ Console documentation can be found [here](https://github.com/wavesplatform/waves
 ## Usage
 ##### First steps
 
-Make sure you have node-js > 10.0, else https://nodejs.org/en/download/package-manager/
+Use Node.js 24 and its bundled npm.
 
 ```npm
 npm install

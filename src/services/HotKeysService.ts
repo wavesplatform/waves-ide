@@ -2,7 +2,7 @@ import RootStore from '../stores/RootStore';
 import { Mediator } from '@services';
 import { FILE_TYPE, TBottomTabKey } from '@stores';
 import { History } from 'history';
-import { bindGlobal } from 'mousetrap';
+import { bindGlobal, ExtendedKeyboardEvent } from 'mousetrap';
 import 'mousetrap/plugins/global-bind/mousetrap-global-bind';
 
 type THotKeyMapItem = {

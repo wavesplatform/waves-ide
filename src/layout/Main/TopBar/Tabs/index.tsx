@@ -102,13 +102,11 @@ export default class Tabs extends React.Component<ITabsProps> {
 
     render() {
         const {tabsStore, className} = this.props;
-        const activeTabIndex = tabsStore!.activeTabIndex;
 
         const tabsInfos = this.tabsInfoWithCoordinates;
 
         const tabs = tabsInfos.map((props) =>
             <Tab key={props.index}
-                 active={props.index === activeTabIndex}
                  onClick={() => tabsStore!.selectTab(props.index)}
                  onClose={() => tabsStore!.closeTab(props.index)}
                  onCloseAll={this.handleCloseAll}
@@ -129,7 +127,6 @@ export default class Tabs extends React.Component<ITabsProps> {
                 {this.hiddenTabs.map((props) =>
                     <Tab
                         key={props.index}
-                        active={props.active}
                         onClick={() => tabsStore!.selectTab(props.index)}
                         onClose={() => tabsStore!.closeTab(props.index)}
                         onCloseAll={this.handleCloseAll}

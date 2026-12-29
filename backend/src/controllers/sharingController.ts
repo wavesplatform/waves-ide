@@ -1,8 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import crypto from 'crypto';
-import R from 'ramda';
-import { check, sanitize, validationResult, body } from 'express-validator';
-import { SharedFile, ISharedFileDocument } from '../models/SharedFile';
+import { validationResult, body } from 'express-validator';
+import { SharedFile } from '../models/SharedFile';
 import logger from '../util/logger';
 import asyncHandler from '../util/async-handler';
 
@@ -11,7 +10,8 @@ export const getFile = asyncHandler(async (req: Request, res: Response, next: Ne
     const fileId = req.params.file_id;
     const file = await SharedFile.findById(fileId);
     if (file !== null) {
-        res.json(R.pick(['content', 'hash', 'type'], file));
+        const { content, hash, type } = file;
+        res.json({ content, hash, type });
     } else {
         next();
     }

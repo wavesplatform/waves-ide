@@ -109,7 +109,7 @@ export function withResizableWrapper<P extends IResizableProps>(WrappedComponent
                     handleWrapperClass={styles['resizer-' + resizeSide]}
 
                 >
-                    <WrappedComponent isOpened={isOpened} handleExpand={this.expand}  {...rest as unknown as P}/>
+                    <WrappedComponent {...rest as unknown as P} isOpened={isOpened} handleExpand={this.expand}/>
                 </Resizable>
             );
         }

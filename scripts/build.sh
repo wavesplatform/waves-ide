@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
-npm i
+set -e
+npm ci
 
 if [ -z "$COMPILER_PARAM" ];
     then echo "Using compiler from package.json"
@@ -28,8 +29,3 @@ npm run build-mocha
 npm run build-language-server
 npm run dist prod
 rm -rf temp
-
-if [ -z "$COMPILER_PARAM" ];
-    then echo "Using compiler from package.json"
-    npm unlink --no-save @waves/ride-js
-fi

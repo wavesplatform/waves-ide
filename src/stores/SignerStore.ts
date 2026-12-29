@@ -33,7 +33,7 @@ class SignerStore extends SubStore {
 
         if (!base64) return null;
 
-        let tx;
+        let tx: Partial<ReturnType<typeof setScript> | ReturnType<typeof setAssetScript>>;
         if (file.info.scriptType === SCRIPT_TYPE.ACCOUNT) {
             tx = setScript({
                 script: base64,
@@ -70,7 +70,7 @@ class SignerStore extends SubStore {
 
         if (!base64) return null;
 
-        const tx = issue({
+        const tx: Partial<ReturnType<typeof issue>> = issue({
             script: 'base64:' + base64,
             name: 'test',
             description: 'test',

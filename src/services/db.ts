@@ -1,6 +1,5 @@
-import { openDB, IDBPDatabase, } from 'idb';
+import { openDB, IDBPDatabase, DBSchema, IDBPTransaction } from 'idb';
 import { FILE_TYPE, IFile } from '@stores/FilesStore';
-import { DBSchema, IDBPTransaction } from 'idb/lib/entry';
 import { range } from '@utils/range';
 
 export interface IAppDBSchema extends DBSchema {
@@ -31,7 +30,7 @@ async function setupDB() {
     return db;
 }
 
-type TUpgrader = (database: IDBPDatabase<IAppDBSchema>, transaction: IDBPTransaction<IAppDBSchema>) => void;
+type TUpgrader = (database: IDBPDatabase<IAppDBSchema>, transaction: IDBPTransaction<IAppDBSchema, 'files'[], 'versionchange'>) => void;
 
 const upgrades: TUpgrader[] = [
     // Initial setup v0 -> v1
