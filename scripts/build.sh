@@ -1,31 +1,20 @@
-#!/usr/bin/env bash
+#!/bin/sh
+set -eu
 
-set -e
-npm ci
-
-if [ -z "$COMPILER_PARAM" ];
-    then echo "Using compiler from package.json"
-else
-    echo "Using compiler from NODE branch/commit: $COMPILER_PARAM"
-    mkdir temp
-    cd temp
-    git clone 'http://github.com/wavesplatform/waves'
-    cd waves
-    git checkout $COMPILER_PARAM
-    sbt langJS/fullOptJS
-    cd ..
-    git clone 'https://github.com/wavesplatform/ride-js'
-    cp waves/lang/js/target/lang-opt.js ride-js/src
-    cd ride-js
-    npm i
-    npm run build
-    npm link
-    cd ../../
-    npm link @waves/ride-js
+if [ -n "${RIDE_JS_PACKAGE:-}" ]; then
+    if [ ! -f "$RIDE_JS_PACKAGE" ]; then
+        echo "Ride JS archive not found: $RIDE_JS_PACKAGE" >&2
+        exit 1
+    fi
+    npm install --no-save "@waves/ride-js@file:$RIDE_JS_PACKAGE"
+    node -e '
+        const pkg = require("./node_modules/@waves/ride-js/package.json");
+        if (pkg.name !== "@waves/ride-js") throw new Error("Expected an @waves/ride-js archive");
+        console.log("Using custom @waves/ride-js " + pkg.version);
+    '
 fi
 
 npm run build-monaco
 npm run build-mocha
 npm run build-language-server
 npm run dist prod
-rm -rf temp

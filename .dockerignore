@@ -1,0 +1,8 @@
+.git
+.idea
+**/node_modules
+**/.env*
+build
+dist
+backend
+*.log

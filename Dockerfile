@@ -1,16 +1,11 @@
 FROM node:24-bookworm AS dist
 WORKDIR /app
 
-ARG COMPILER_PARAM=""
-ENV COMPILER_PARAM=$COMPILER_PARAM
-
-RUN if [ -n "$COMPILER_PARAM" ]; then \
-    apt-get update && apt-get install -y --no-install-recommends openjdk-17-jre-headless && \
-    wget -qO- https://github.com/sbt/sbt/releases/download/v1.5.0/sbt-1.5.0.tgz | tar xz -C /usr/share/ && \
-    ln -s /usr/share/sbt/bin/sbt /usr/local/bin/sbt; \
-    fi
+COPY package.json package-lock.json ./
+RUN npm ci
 
 COPY . .
+ARG RIDE_JS_PACKAGE
 RUN sh scripts/build.sh
 
 FROM nginx:latest
