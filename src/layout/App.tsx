@@ -1,10 +1,7 @@
 import React, { useEffect } from 'react';
-import { Route, Router, Switch } from 'react-router-dom';
+import { Redirect, Route, Router } from 'react-router-dom';
 import { inject, observer } from 'mobx-react';
 import { History } from 'history';
-import TransactionSigningDialog from './Dialogs/TransactionSigning';
-import SettingsDialog from './Dialogs/SettingsDialog';
-import ImportAccountDialog from './Dialogs/ImportAccountDialog';
 import Footer from './Footer';
 import Main from './Main';
 import Bottom from './Bottom';
@@ -12,10 +9,14 @@ import SidePanel from './SidePanel';
 import { FILE_TYPE, FilesStore, SettingsStore, NewsStore } from '@stores';
 import styles from './styles.less';
 import { version } from '@waves/ride-js';
-import MigrationDialog from '@src/layout/Dialogs/MigrationDialog';
-import ImportStateDialog from '@src/layout/Dialogs/ImportStateDialog';
-import NewsPanel from '@components/NewsPanel';
 import { isDepricatedHost } from '@utils/hosts';
+
+const TransactionSigningDialog = React.lazy(() => import('./Dialogs/TransactionSigning'));
+const SettingsDialog = React.lazy(() => import('./Dialogs/SettingsDialog'));
+const ImportAccountDialog = React.lazy(() => import('./Dialogs/ImportAccountDialog'));
+const MigrationDialog = React.lazy(() => import('@src/layout/Dialogs/MigrationDialog'));
+const ImportStateDialog = React.lazy(() => import('@src/layout/Dialogs/ImportStateDialog'));
+const NewsPanel = React.lazy(() => import('@components/NewsPanel'));
 
 interface IInjectedProps {
     history: History
@@ -63,14 +64,16 @@ export default class App extends React.Component<IInjectedProps> {
                         <Bottom storeKey="repl" resizeSide="top" closedSize={48} minSize={200}/>
                         <Footer/>
 
-                        {isDepricatedHost &&  <MigrationDialog/>}
-
-                        {newsStore?.isNewsPanelVisible && <NewsPanel/>}
-
-                        <Route path="/settings" component={SettingsDialog}/>
-                        <Route path="/importState" component={ImportStateDialog}/>
-                        <Route path="/signer" component={TransactionSigningDialog}/>
-                        <Route path="/importAccount" component={ImportAccountDialog}/>
+                        <React.Suspense fallback={null}>
+                            {isDepricatedHost && <MigrationDialog/>}
+                            {newsStore?.isNewsPanelVisible && <NewsPanel/>}
+                            <Route path="/settings" component={SettingsDialog}/>
+                            <Route path="/importState" render={props => this.props.settingsStore!.importStorageData
+                                ? <ImportStateDialog {...props}/>
+                                : <Redirect to="/"/>}/>
+                            <Route path="/signer" component={TransactionSigningDialog}/>
+                            <Route path="/importAccount" component={ImportAccountDialog}/>
+                        </React.Suspense>
                     </div>
                 </Router>
             </ThemeHandler>

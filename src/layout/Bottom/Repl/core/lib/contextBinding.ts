@@ -1,12 +1,10 @@
 import { getContainer } from './run';
-import { broadcast, TSeedTypes, TTx } from '@waves/waves-transactions/';
-import axios from 'axios';
-import augment from '@waves/js-test-env/augment';
+import type { TSeedTypes } from '@waves/waves-transactions';
+import augment, { IAugmentOptions } from '@waves/js-test-env/augment';
 import { Console } from '..';
 import bindKeeper from '@utils/bindKeeper';
 import envFuncsSchema from '@src/json-data/envFunctions.json';
-import { NETWORKS } from '@src/constants';
-import { getNetworkByte } from '@utils'
+import { transactionExplorerUrl } from '@utils';
 
 export const updateIFrameEnv = (env: any) => {
     try {
@@ -23,7 +21,7 @@ export const bindAPItoIFrame = (console: Console, frame: any) => {
         bindKeeper(iframeWindow);
         iframeWindow.deploy = getDeployFunc(iframeWindow);
         iframeWindow.help = getHelpFunc(iframeWindow);
-        augment(iframeWindow, {broadcastWrapper: broadcastWrapper(console) as any});
+        augment(iframeWindow, {broadcastWrapper: broadcastWrapper(console)});
     } catch (e) {
         console.error(e);
     }
@@ -46,56 +44,20 @@ const getHelpFunc = (iframeWindow: any) => (func?: Function) => {
         .sort((a, b) => (b.name === 'help' || a.name > b.name) ? 1 : -1);
 };
 
-const broadcastWrapper = (console: Console) => (f: typeof broadcast) =>
-    async (tx: TTx, apiBaseParam: string, requestOptions: RequestInit) => {
-        const apiBase = new URL(apiBaseParam).href;
-
-        const pushExplorerLinkToConsole = (href: string) => {
-            const htmlString = `<a rel="noopener, noreferrer" href="${href}" target="_blank">Link to transaction in wavesexplorer</a>`;
-
-            console.push({
-                html: true,
-                value: htmlString,
-                type: 'log',
-            });
-        };
-
-        const generateExplorerLinkToTx = (networkByte: string, txId: number) => {
-            switch (networkByte) {
-                case 'T':
-                    return `https://wavesexplorer.com/testnet/tx/${txId}`;
-                case 'S':
-                    return `https://stagenet.wavesexplorer.com/tx/${txId}`;
-                case 'W':
-                    return `https://wavesexplorer.com/tx/${txId}`;
-                default:
-                    return '';
-            }
-        };
-
-        const res = await f(tx, apiBase, requestOptions);
-
+const broadcastWrapper = (console: Console): NonNullable<IAugmentOptions['broadcastWrapper']> => f =>
+    async (tx, apiBaseParam, requestOptions) => {
+        const res = await f(tx, apiBaseParam, requestOptions);
+        if (!apiBaseParam || !('id' in res) || typeof res.id !== 'string') return res;
 
         try {
-            const systemNode = Object.values(NETWORKS).find(n => n.url === apiBase);
-            let networkByte = systemNode !== undefined
-                ? systemNode.chainId
-                : await getNetworkByte(apiBase);
-
-            if (!networkByte) return
-
-            const isWavesNetwork = Object.values(NETWORKS).map(x => x.chainId).includes(networkByte);
-
-            if (isWavesNetwork) {
-                const href = generateExplorerLinkToTx(networkByte, (res as any).id);
-
-                pushExplorerLinkToConsole(href);
-            }
-        } catch (e) {
-            window.console.log('Error occured during network byte check', e);
+            const href = await transactionExplorerUrl(apiBaseParam, res.id);
+            if (href) console.push({
+                html: true,
+                value: `<a rel="noopener noreferrer" href="${href}" target="_blank">View transaction in Waves Explorer</a>`,
+                type: 'log',
+            });
+        } catch (error) {
+            window.console.warn('Could not create transaction link', error);
         }
-
-
         return res;
-
     };

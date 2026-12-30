@@ -45,7 +45,7 @@ export class EntryType extends React.Component<any, ITypeState> {
             <span className="key">
               <Key allowOpen={open} value={key}/>
             </span>
-                        <span className="arb-info">=> </span>
+                        <span className="arb-info">=&gt; </span>
                         <span className="value">
               <Value allowOpen={open} value={value}/>
             </span>

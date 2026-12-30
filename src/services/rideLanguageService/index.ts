@@ -185,6 +185,7 @@ export class RideLanguageService extends EventEmitter {
 
         return new Promise((resolve, reject) => {
             this.once('result' + msgId, (def: any) => {
+                if (def == null) return resolve([]);
                 if (!Array.isArray(def)) def = [def];
                 const result = def.map(({range, uri}: any) => ({
                     range: lspRangeToMonacoRange(range),

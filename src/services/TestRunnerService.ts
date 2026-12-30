@@ -246,7 +246,7 @@ function convertTree(suite: ISuite): ITestNode {
 }
 
 function _addScriptToContext(src: string, name: string, iframe: HTMLIFrameElement) {
-    return new Promise((resolve, reject) => {
+    return new Promise<void>((resolve, reject) => {
         let script = document.createElement('script');
         script.onload = () => resolve();
         script.onerror = () => reject();

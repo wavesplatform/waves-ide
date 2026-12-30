@@ -226,7 +226,7 @@ class Node {
 
         reaction(() => this.url,
             async (url) => {
-                this.chainId = await getNetworkByte(this.url) || '';
+                if (!this.system) this.chainId = await getNetworkByte(url) || '';
                 const isValidNodeUrl = await validateNodeUrl(url);
 
                 runInAction(() => this.isValidNodeUrl = isValidNodeUrl);

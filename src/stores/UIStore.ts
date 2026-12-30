@@ -21,7 +21,7 @@ interface IResizableState {
 const isResizableState = (val: any): val is IResizableState => 'size' in val && 'isOpened' in val;
 
 class UIStore extends SubStore {
-    resizables: { [key: string]: IResizableState } = observable({
+    resizables: { [key: string]: IResizableState } = observable<Record<string, IResizableState>>({
         repl: {
             size: 200,
             isOpened: true,

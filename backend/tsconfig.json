@@ -21,6 +21,7 @@
     "noImplicitThis": true,
     "noUnusedLocals": false,
     "strict": true,
+    "types": ["node"],
     "strictFunctionTypes": false,
     "pretty": true,
     "removeComments": true,

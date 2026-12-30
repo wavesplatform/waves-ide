@@ -8,7 +8,7 @@ import { TTabInfo } from '@stores/TabsStore';
 import { getTextWidth } from '@utils/getTextWidth';
 import Scrollbar from '@components/Scrollbar';
 import Dropdown from '@components/Dropdown';
-import * as styles from './styles.less';
+import styles from './styles.less';
 import ReactResizeDetector from 'react-resize-detector';
 import NewFileBtn from '@components/NewFileBtn';
 
@@ -102,13 +102,11 @@ export default class Tabs extends React.Component<ITabsProps> {
 
     render() {
         const {tabsStore, className} = this.props;
-        const activeTabIndex = tabsStore!.activeTabIndex;
 
         const tabsInfos = this.tabsInfoWithCoordinates;
 
         const tabs = tabsInfos.map((props) =>
             <Tab key={props.index}
-                 active={props.index === activeTabIndex}
                  onClick={() => tabsStore!.selectTab(props.index)}
                  onClose={() => tabsStore!.closeTab(props.index)}
                  onCloseAll={this.handleCloseAll}
@@ -129,7 +127,6 @@ export default class Tabs extends React.Component<ITabsProps> {
                 {this.hiddenTabs.map((props) =>
                     <Tab
                         key={props.index}
-                        active={props.active}
                         onClick={() => tabsStore!.selectTab(props.index)}
                         onClose={() => tabsStore!.closeTab(props.index)}
                         onCloseAll={this.handleCloseAll}

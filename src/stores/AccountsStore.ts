@@ -1,13 +1,11 @@
 import { action, autorun, computed, observable, reaction, runInAction } from 'mobx';
-import { libs, nodeInteraction } from '@waves/waves-transactions';
+import { pollAccounts } from '@utils/nodeRequests';
+import { libs } from '@waves/waves-transactions';
 import RootStore from '@stores/RootStore';
 import SubStore from '@stores/SubStore';
-import { Overwrite } from '@stores/FilesStore';
-import { Node } from '@stores';
+import type { Overwrite } from '@stores/FilesStore';
 
 const {privateKey, publicKey, address, randomSeed} = libs.crypto;
-
-const POLL_INTERVAL = 20000;
 
 interface IAccountProps {
     seed: string
@@ -69,8 +67,6 @@ class AccountsStore extends SubStore {
         }
     };
 
-    private pollTimeout?: NodeJS.Timeout;
-
     constructor(rootStore: RootStore, initState: any) {
         super(rootStore);
 
@@ -80,13 +76,16 @@ class AccountsStore extends SubStore {
 
         this.newChainIdReaction();
 
+        let stopPolling: (() => void) | undefined;
         autorun(() => {
-            if (this.pollTimeout) clearTimeout(this.pollTimeout);
-            const currentNode = this.rootStore.settingsStore.defaultNode;
-            this.bulkUpdateAccountInfo(this.accounts, currentNode.url).catch(console.error);
-            this.pollTimeout = this.scheduleNextUpdate(currentNode);
+            stopPolling?.();
+            const {defaultNode, nodeRequestOptions} = this.rootStore.settingsStore;
+            stopPolling = pollAccounts(this.accounts.slice(), defaultNode.url, nodeRequestOptions,
+                (account, balance, scripted) => runInAction(() => {
+                    account.wavesBalance = balance;
+                    account.isScripted = scripted;
+                }));
         });
-
     }
 
     public serialize = () => ({
@@ -215,33 +214,6 @@ class AccountsStore extends SubStore {
         });
 
         this.addAccount(newAccount);
-    }
-
-    @action
-    async updateAccountInfo(account: IAccount, url: string) {
-        let requestOptions: RequestInit | undefined = this.rootStore.accountsStore
-            ? this.rootStore.settingsStore.nodeRequestOptions
-            : { credentials: 'same-origin' };
-
-        const balance = await nodeInteraction.balance(account.address, url, requestOptions);
-        const scriptInfo = await nodeInteraction.scriptInfo(account.address, url, requestOptions);
-        runInAction(() => {
-            account.wavesBalance = balance;
-            account.isScripted = scriptInfo.extraFee !== 0;
-        });
-    }
-
-    async bulkUpdateAccountInfo(accounts: IAccount[], url: string) {
-        for (let acc of accounts) {
-            await this.updateAccountInfo(acc, url);
-        }
-    }
-
-    scheduleNextUpdate(node: Node) {
-        return setTimeout(async () => {
-            await this.bulkUpdateAccountInfo(this.accounts, node.url);
-            this.pollTimeout = this.scheduleNextUpdate(node);
-        }, POLL_INTERVAL);
     }
 }
 

@@ -1,6 +1,4 @@
 const webpack = require('webpack');
-const CleanWebpackPlugin = require('clean-webpack-plugin');
-const autoprefixer = require('autoprefixer');
 const path = require('path');
 
 const OUT_PATH = path.resolve(__dirname, '..', 'build');
@@ -9,7 +7,7 @@ console.log(`Building ride-language-server LspService in production mode`);
 
 webpack({
     mode: 'production',
-    entry: './node_modules/@waves/ride-language-server/LspService.js',
+    entry: require.resolve('@waves/ride-language-server/LspService'),
     output: {
         filename: 'ride-language.bundle.js',
         publicPath: '/',
@@ -22,7 +20,7 @@ webpack({
     }
 }, (err, stats) => {
     if (err || stats.hasErrors()) {
-        console.log(err, stats)
+        throw err || new Error(stats.toString("errors-only"));
     }
     // Done processing
 });

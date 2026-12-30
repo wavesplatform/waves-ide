@@ -1,36 +1,9 @@
 import * as ts from 'typescript';
-import { resolve } from 'path';
+import resolveTypes = require('./resolve-types');
 import * as fs from 'fs';
 import { TType, TUnion } from '@waves/ride-js';
 import { schemas } from '@waves/tx-json-schemas';
-import { TSeedTypes } from '@waves/waves-transactions';
-
-function getProgramFromFiles(files: string[], jsonCompilerOptions: any = {}, basePath: string = './'): ts.Program {
-    const compilerOptions = ts.convertCompilerOptionsFromJson(jsonCompilerOptions, basePath).options;
-    const options: ts.CompilerOptions = {
-        noEmit: true,
-        emitDecoratorMetadata: true,
-        experimentalDecorators: true,
-        target: ts.ScriptTarget.ES5,
-        module: ts.ModuleKind.CommonJS,
-        allowUnusedLabels: true,
-    };
-    for (const k in compilerOptions) {
-        if (compilerOptions.hasOwnProperty(k)) {
-            options[k] = compilerOptions[k];
-        }
-    }
-    return ts.createProgram(files, options);
-}
-
-
-type TResultTypeTip = {
-    type: TType
-    range: {
-        start: number
-        end: number
-    }
-};
+import generatedFile = require('./generated-file');
 
 export type TArgument = {
     name: string
@@ -47,12 +20,7 @@ export type TSchemaType = {
     doc?: string
 };
 
-export type TReturnType = {
-    val: string,
-    tip?: TType;
-};
-
-export  type TStructField = { name: string, type: TType, doc?: string, optional?: boolean };
+export type TStructField = { name: string, type: TType, doc?: string, optional?: boolean };
 
 const replFuncs: TSchemaType[] = [
     {
@@ -104,86 +72,42 @@ const replFuncs: TSchemaType[] = [
 
 const buildSchemas = () => {
 
-    const out: TSchemaType [] = replFuncs;
+    const out = [...replFuncs];
 
-    const path = 'node_modules/@waves/js-test-env/index.d.ts';
-    const program = getProgramFromFiles([resolve(path)]);
-    const tc = program.getTypeChecker();
-    program.getSourceFiles().forEach((sourceFile) => {
+    const path = resolveTypes('@waves/js-test-env');
+    const sourceFile = ts.createSourceFile(path, fs.readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true);
 
-        if (!sourceFile.fileName.includes(path)) return;
-
-        function inspect(node: ts.Node) {
-            if (ts.isFunctionDeclaration(node)) {
-                const signature = tc.getSignatureFromDeclaration(node);
-                const returnTypeObject = signature && tc.getReturnTypeOfSignature(signature);
-                let returnType = 'Unknown';
-                const returnTypeTips: TResultTypeTip[] = [];
-
-                if (returnTypeObject) {
-                    //replace '<string | number>'
-                    returnType = tc.typeToString(returnTypeObject).replace(/<string \| number>/g, '');
-                    Object.keys(schemas).forEach(type =>
-                        returnType.includes(type) && returnTypeTips.push({
-                            range: {start: returnType.search(type), end: returnType.search(type) + type.length - 1},
-                            type: getTypeByName(type)
-                        })
-                    );
-                }
-                out.push({
-                    name: node.name ? node.name.escapedText.toString() : 'Unknown',
-                    args: node.parameters.map((p: ts.ParameterDeclaration) => (
-                        {
-                            name: ts.isIdentifier(p.name) ? p.name.escapedText.toString() : 'Unknown',
-                            type: getArgumentType(p),
-                            typeName: p.type && p.type.getText(),
-                            optional: tc.isOptionalParameter(p),
-                            doc: ts.getJSDocType(p) !== undefined ? ts.getJSDocType(p)!.toString() : ''
-                        }
-                    )),
-                    resultType: returnType,
-                    doc: ((node as any).jsDoc || []).map(({comment}: any) => comment).join('\n')
-                });
-            } else {
-                ts.forEachChild(node, n => inspect(n));
-            }
+    function inspect(node: ts.Node) {
+        if (ts.isFunctionDeclaration(node)) {
+            out.push({
+                name: node.name ? node.name.escapedText.toString() : 'Unknown',
+                args: node.parameters.map((p: ts.ParameterDeclaration) => (
+                    {
+                        name: ts.isIdentifier(p.name) ? p.name.escapedText.toString() : 'Unknown',
+                        type: getArgumentType(p),
+                        typeName: p.type && p.type.getText(),
+                        optional: !!p.questionToken,
+                        doc: ts.getJSDocType(p) !== undefined ? ts.getJSDocType(p)!.toString() : ''
+                    }
+                )),
+                resultType: node.type?.getText().replace(/\s+/g, ' ') || 'Unknown',
+                doc: ((node as any).jsDoc || []).map(({comment}: any) => comment).join('\n')
+            });
+        } else {
+            ts.forEachChild(node, n => inspect(n));
         }
+    }
+    inspect(sourceFile);
 
-        inspect(sourceFile);
-    });
     return out;
 };
 
 
-// function getReturnType(type: string, tips: TResultTypeTip[]): TReturnType[] {
-//     let typeOut: TReturnType[] = [];
-//     const sortedTips = tips.sort((a, b) => (a.range.start > b.range.start) ? 1 : -1);
-//     sortedTips.forEach((tip, i) => {
-//         if (tip.range.start !== 0 && i === 0) {
-//             typeOut.push({val: type.slice(0, tip.range.start)});
-//         }
-//         typeOut.push({val: type.slice(tip.range.start, tip.range.end + 1), tip: tip.type});
-//         if (i === sortedTips.length - 1) {
-//             if (tip.range.end < type.length - 1) {
-//                 typeOut.push({val: type.slice(tip.range.end + 1, type.length)});
-//             }
-//         } else {
-//             typeOut.push({val: type.slice(tip.range.end + 1, sortedTips[i + 1].range.start)});
-//         }
-//     });
-//     return typeOut;
-// }
-
 const getArgumentType = (p: ts.ParameterDeclaration): TType => {
 
     if (!p.type) return 'Unknown';
-    const split = p.type.getText().split('|');
-    if (split.length === 1) {
-        return getTypeByName(split[0].replace(' ', ''));
-    } else {
-        return (split.map((item): TType => getTypeByName(item.replace(' ', ''))) as TUnion);
-    }
-
+    if (ts.isUnionTypeNode(p.type)) return p.type.types.map(type => getTypeByName(type.getText())) as TUnion;
+    return getTypeByName(p.type.getText());
 };
 
 const getTypeByName = (name: string): TType => {
@@ -199,6 +123,13 @@ const getTypeByName = (name: string): TType => {
 
         if (Array.isArray(typeObject.anyOf)) return typeObject.anyOf.map((item: any) => defineType(item));
 
+
+        // Transaction parameters combine transaction-specific and shared fields.
+        if (Array.isArray(typeObject.allOf)) {
+            const properties = Object.assign({}, ...typeObject.allOf.map((part: any) => part.properties));
+            const required = typeObject.allOf.flatMap((part: any) => part.required || []);
+            return defineType({type: 'object', properties, required}, name);
+        }
 
         //structure
         if (typeObject.type === 'object') {
@@ -222,7 +153,7 @@ const getTypeByName = (name: string): TType => {
 
         //reference
         if (typeObject.$ref) {
-            const split = typeObject.$ref.split('/').pop();
+            const split = decodeURIComponent(typeObject.$ref.split('/').pop());
             return defineType(schema.definitions[split], split);
         }
 
@@ -244,12 +175,4 @@ const getTypeByName = (name: string): TType => {
 const filePath = './src/json-data/envFunctions.json';
 
 
-const out = JSON.stringify(buildSchemas(), null, 4);
-try {
-    fs.unlinkSync(filePath);
-} catch (e) {
-}
-fs.appendFile(filePath, (out), function (err) {
-    if (err) throw err;
-    console.log('✅ -> Schemas were saved to ' + filePath);
-});
+generatedFile(filePath, JSON.stringify(buildSchemas(), null, 4));

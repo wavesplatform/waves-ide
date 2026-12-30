@@ -30,7 +30,7 @@ export default class ImportAccountDialog extends React.Component<IProps> {
         return (
             <div className={styles.root}>
                 <ScrollBar className={styles.markdownEditor}>
-                    <ReactMarkdown source={post.text} linkTarget={'_blank'}/>
+                    <ReactMarkdown children={post.text} linkTarget={'_blank'}/>
                 </ScrollBar>
 
                 <div className={styles.closeBtn} onClick={this.handleClose(post.id)}/>

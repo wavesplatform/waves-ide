@@ -1,6 +1,5 @@
 import monaco, { languages } from 'monaco-editor/esm/vs/editor/editor.api';
 import { Suggestions } from '@waves/ride-language-server/suggestions';
-import testTypings from './json-data/test-typings.json';
 import rideLanguageService from '@services/rideLanguageService';
 import ModuleKind = languages.typescript.ModuleKind;
 
@@ -170,17 +169,14 @@ export default function setupMonaco() {
     });
 
     monaco.languages.typescript.javascriptDefaults.setCompilerOptions({
-        noLib: true,
         module: ModuleKind.CommonJS,
         moduleResolution: 2,
         allowNonTsExtensions: true,
         target: monaco.languages.typescript.ScriptTarget.ES2015,
     });
 
-    monaco.languages.typescript.javascriptDefaults.addExtraLib(testTypings);
-
-    monaco.languages.typescript.javascriptDefaults.setDiagnosticsOptions({
-        // noSyntaxValidation: true,
-        //noSemanticValidation: true
+    monaco.languages.onLanguage('javascript', async () => {
+        const {default: typings} = await import('./json-data/test-typings.json');
+        monaco.languages.typescript.javascriptDefaults.addExtraLib(typings, 'env.d.ts');
     });
 }

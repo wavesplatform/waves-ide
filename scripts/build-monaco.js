@@ -1,5 +1,4 @@
 const webpack = require('webpack');
-const CleanWebpackPlugin = require('clean-webpack-plugin');
 const TerserPlugin = require('terser-webpack-plugin');
 const autoprefixer = require('autoprefixer');
 const path = require('path');
@@ -21,12 +20,10 @@ webpack({
     output: {
         filename: '[name].bundle.js',
         publicPath: '/',
-        path: OUT_PATH
+        path: OUT_PATH,
+        clean: true,
     },
     mode: MODE,
-    plugins: [
-        new CleanWebpackPlugin('build'),
-    ],
     resolve: {
         //Add '.ts' and '.tsx' as resolvable extensions.
         extensions: ['.ts', '.tsx', '.js', '.json', '.jsx', '.css']
@@ -51,12 +48,8 @@ webpack({
                     {
                         loader: require.resolve('postcss-loader'),
                         options: {
-                            // Necessary for external CSS imports to work
-                            // https://github.com/facebookincubator/create-react-app/issues/2677
-                            ident: 'postcss',
-                            plugins: () => [
+                            postcssOptions: {plugins: [
                                 require('postcss-flexbugs-fixes'),
-                                require('postcss-inline-svg'),
                                 autoprefixer({
                                     overrideBrowserslist: [
                                         '>1%',
@@ -66,7 +59,7 @@ webpack({
                                     ],
                                     flexbox: 'no-2009',
                                 }),
-                            ],
+                            ]},
                         },
                     },
                 ],
@@ -75,7 +68,7 @@ webpack({
     }
 }, (err, stats) => {
     if (err || stats.hasErrors()) {
-        console.log(err, stats)
+        throw err || new Error(stats.toString("errors-only"));
     }
     // Done processing
 })

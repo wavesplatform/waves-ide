@@ -7,7 +7,7 @@ import testRunnerService, { TestRunnerService } from '@services/TestRunnerServic
 export {
     mediator,
     Mediator,
-    IEventDisposer,
+    type IEventDisposer,
     HotKeysService,
     SharingService,
     rideLanguageService,
