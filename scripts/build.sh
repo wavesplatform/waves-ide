@@ -8,7 +8,7 @@ if [ -n "${RIDE_JS_PACKAGE:-}" ]; then
     fi
     npm install --no-save "@waves/ride-js@file:$RIDE_JS_PACKAGE"
     node -e '
-        const pkg = require("./node_modules/@waves/ride-js/package.json");
+        const pkg = require("@waves/ride-js/package.json");
         if (pkg.name !== "@waves/ride-js") throw new Error("Expected an @waves/ride-js archive");
         console.log("Using custom @waves/ride-js " + pkg.version);
     '

@@ -1,17 +1,17 @@
-@import '~@src/styles/globals';
+@import (reference) '~@src/styles/globals';
 
 
 .myGlyphMarginClass {
   &_ready {
-    .tests_start;
+    .tests_start();
   }
 
   &_runned {
-    .tests_stop;
+    .tests_stop();
   }
 
   &_disabled {
-    .tests_start_disabled;
+    .tests_start_disabled();
   }
 }
 

@@ -34,42 +34,7 @@ export async function signViaExchange(tx: TTx, NODE_URL: string, proofN = 0) {
 
 
 const clientOriginMap = {
-    [NETWORKS.MAINNET.url]: 'https://waves.exchange/signer/',
+    [NETWORKS.MAINNET.url]: 'https://wx.network/signer/',
     [NETWORKS.STAGENET.url]: 'https://stagenet.waves.exchange/signer/',
-    [NETWORKS.TESTNET.url]: 'https://testnet.waves.exchange/signer/',
+    [NETWORKS.TESTNET.url]: 'https://testnet.wx.network/signer/',
 };
-
-
-// function convert(tx: TTx) {
-//     const result: any = {...tx};
-//
-//     if (tx.fee) {
-//         result.fee = {
-//             coins: tx.fee,
-//             assetId: 'WAVES'
-//         };
-//     }
-//     if ('feeAssetId' in tx) {
-//         result.fee.assetId = tx.feeAssetId;
-//     }
-//     if ('amount' in tx) {
-//         result.amount = {
-//             coins: tx.amount,
-//             assetId: result.assetId || 'WAVES'
-//         };
-//     }
-//     if ('transfers' in tx) {
-//         result.totalAmount = {
-//             coins: '0',
-//             assetId: tx.assetId || 'WAVES'
-//         };
-//     }
-//
-//     if (tx.type === 3) {
-//         result.precision = (tx as any).precision == null ? 8 : (tx as any).precision;
-//     }
-//     return {
-//         type: tx.type,
-//         data: result
-//     };
-// }

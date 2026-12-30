@@ -3,13 +3,13 @@ import Button from '@components/Button';
 import styles from '@src/layout/Dialogs/SendingMultipleTransactions/styles.less';
 import Dialog from '@src/components/Dialog';
 import Checkbox from '@components/Checkbox';
-import { broadcast } from '@waves/waves-transactions';
+import { broadcastBatch, SignedTx } from '@utils/nodeRequests';
 import { SuccessMessage } from '@src/layout/Dialogs/TransactionSigning/SuccessMessage';
 import { inject, observer } from 'mobx-react';
 import { NotificationsStore, SettingsStore, Node } from '@stores';
 
 interface IProps {
-    transactions: any[],
+    transactions: SignedTx[],
     visible: boolean,
     handleClose: () => void,
     networkOptions: {
@@ -21,27 +21,23 @@ interface IProps {
 }
 
 interface IState {
-    selectedTxs: Record<string, object>;
-    isPublishDisabled: boolean;
+    selectedTxs: Record<string, SignedTx>;
+    publishing: boolean;
 }
 
 @inject('notificationsStore')
 @observer
 export class SendingMultipleTransactions extends React.Component<IProps, IState> {
-    state = {
+    state: IState = {
         selectedTxs: {},
-        isPublishDisabled: true
+        publishing: false
     };
 
-    private handleSelectTx = (tx: any) => {
-        let result = this.state.selectedTxs as any;
-        if (result[tx.id]) {
-            delete result[tx.id];
-        } else {
-            result[tx.id] = tx;
-        }
-        const isPublishDisabled = !Object.keys(this.state.selectedTxs).length;
-        this.setState({selectedTxs: result, isPublishDisabled});
+    private handleSelectTx = (tx: SignedTx) => {
+        const selectedTxs = {...this.state.selectedTxs};
+        if (selectedTxs[tx.id]) delete selectedTxs[tx.id];
+        else selectedTxs[tx.id] = tx;
+        this.setState({selectedTxs});
     };
 
     showMessage = (data: JSX.Element | string, opts = {}) =>
@@ -49,24 +45,16 @@ export class SendingMultipleTransactions extends React.Component<IProps, IState>
 
 
     sendTxs = async () => {
-        const selectedTransactions = Object.values(this.state.selectedTxs);
-        const promises = selectedTransactions.map((tx: any) => broadcast(tx, this.props.networkOptions.defaultNode.url, this.props.networkOptions.nodeRequestOptions));
-        await Promise.all(promises.map(p => p.catch(e => e))).then((txs: any[]) => {
-            const publishedTxs = txs.filter(txOrError => !txOrError.hasOwnProperty('error'));
-            const errors = txs.filter(txOrError => txOrError.hasOwnProperty('error'));
-
-            const publishedTxsIds = publishedTxs.reduce((acc, tx) => [...acc, tx.id], []);
-            if (publishedTxs.length === selectedTransactions.length) {
-                this.showMessage(<SuccessMessage id={publishedTxsIds}
-                                                 node={this.props.networkOptions.defaultNode}/>, {type: 'success'});
-            } else {
-                if (publishedTxs.length) {
-                    this.showMessage(<SuccessMessage id={publishedTxsIds}
-                                                     node={this.props.networkOptions.defaultNode}/>, {type: 'success'});
-                }
-                errors.forEach(errorObj => this.showMessage(JSON.stringify(errorObj), {type: 'error'}));
-            }
-        });
+        if (this.state.publishing) return;
+        const {defaultNode, nodeRequestOptions} = this.props.networkOptions;
+        this.setState({publishing: true});
+        try {
+            const {ids, errors} = await broadcastBatch(defaultNode.url, Object.values(this.state.selectedTxs), nodeRequestOptions);
+            if (ids.length) this.showMessage(<SuccessMessage id={ids} node={defaultNode}/>, {type: 'success'});
+            errors.forEach(message => this.showMessage(message, {type: 'error'}));
+        } finally {
+            this.setState({publishing: false});
+        }
     };
 
     render() {
@@ -77,7 +65,7 @@ export class SendingMultipleTransactions extends React.Component<IProps, IState>
                 <Button className={styles.btn} onClick={this.props.handleClose}>Cancel</Button>
                 <Button
                     className={styles.btn}
-                    disabled={this.state.isPublishDisabled}
+                    disabled={this.state.publishing || !Object.keys(this.state.selectedTxs).length}
                     onClick={this.sendTxs}
                     type="action-blue">
                     Publish
@@ -98,9 +86,9 @@ export class SendingMultipleTransactions extends React.Component<IProps, IState>
 }
 
 interface ITransactionProps {
-    transaction: any;
+    transaction: SignedTx;
     index: number;
-    handleSelectTx: (tx: any) => void;
+    handleSelectTx: (tx: SignedTx) => void;
 }
 
 const TransactionItem: React.FC<ITransactionProps> = (props) => {

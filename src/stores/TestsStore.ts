@@ -2,7 +2,7 @@ import { observable, action, computed, runInAction } from 'mobx';
 import SubStore from '@stores/SubStore';
 import { testRunnerService } from '@services';
 import { ITestMessage, ITestNode, findNodeByFullTitle } from '@services/TestRunnerService';
-import { IJSFile } from '@stores/FilesStore';
+import type { IJSFile } from '@stores/FilesStore';
 
 
 export default class TestsStore extends SubStore {

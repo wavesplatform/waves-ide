@@ -456,11 +456,11 @@ type TFileEventData = IFileCreateData | IFileDeleteData | IFileUpdateData | IRen
 export {
     FilesStore,
     FILE_TYPE,
-    IFile,
-    IRideFile,
-    IJSFile,
-    TFile,
-    TFolder,
+    type IFile,
+    type IRideFile,
+    type IJSFile,
+    type TFile,
+    type TFolder,
     isFolder
 };
 

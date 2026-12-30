@@ -7,7 +7,7 @@ console.log(`Building ride-language-server LspService in production mode`);
 
 webpack({
     mode: 'production',
-    entry: './node_modules/@waves/ride-language-server/LspService.js',
+    entry: require.resolve('@waves/ride-language-server/LspService'),
     output: {
         filename: 'ride-language.bundle.js',
         publicPath: '/',

@@ -1,8 +1,8 @@
-import getJSFileInfo, { IJSFileInfo } from '@utils/jsFileInfo';
+import getJSFileInfo, { type IJSFileInfo } from '@utils/jsFileInfo';
 import { action, autorun, Lambda, observable, reaction, runInAction } from 'mobx';
 import { IDBPDatabase } from 'idb';
 import { IAppDBSchema } from '@services/db';
-import rideLanguageService, { IRideFileInfo } from '@services/rideLanguageService';
+import rideLanguageService, { type IRideFileInfo } from '@services/rideLanguageService';
 import { scriptInfo } from '@waves/ride-js';
 import { SettingsStore } from '@stores/SettingsStore';
 

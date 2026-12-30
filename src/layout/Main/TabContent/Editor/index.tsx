@@ -265,6 +265,7 @@ export default class Editor extends React.Component<IProps> {
         const file = this.props.filesStore!.currentFile;
         if (!file) return null;
         const options: monaco.editor.IEditorConstructionOptions = {
+            model: null, // restoreModel attaches the file model on mount.
             selectOnLineNumbers: true,
             glyphMargin: file.type === FILE_TYPE.JAVA_SCRIPT,
             autoClosingBrackets: 'always',

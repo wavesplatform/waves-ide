@@ -1,0 +1,30 @@
+name: IDE checks
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Generated files, types and offline tests
+            command: npm run check:generated && npm run typecheck && npm test
+          - name: Private node integration
+            command: npm run test:private-node
+          - name: Production build
+            command: sh scripts/build.sh
+          - name: Waves dependencies
+            command: npm run check:waves
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: ${{ matrix.command }}

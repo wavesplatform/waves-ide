@@ -8,7 +8,7 @@ import { TTabInfo } from '@stores/TabsStore';
 import { getTextWidth } from '@utils/getTextWidth';
 import Scrollbar from '@components/Scrollbar';
 import Dropdown from '@components/Dropdown';
-import * as styles from './styles.less';
+import styles from './styles.less';
 import ReactResizeDetector from 'react-resize-detector';
 import NewFileBtn from '@components/NewFileBtn';
 

@@ -7,7 +7,9 @@ import debounce from 'debounce';
 import { range } from '@utils/range';
 import { AccountsStore, SettingsStore, SignerStore, UIStore } from '@stores';
 import { schemas, schemaTypeMap, validators } from '@waves/tx-json-schemas';
-import { broadcast, libs, signTx } from '@waves/waves-transactions';
+import { nodeErrorMessage } from '@utils/nodeRequests';
+import { broadcast } from '@waves/node-api-js/cjs/api-node/transactions';
+import { libs, signTx } from '@waves/waves-transactions';
 import { signViaKeeper } from '@utils/waveskeeper';
 
 import Dialog from '@src/components/Dialog';
@@ -17,7 +19,6 @@ import styles from './styles.less';
 import { DARK_THEME_ID, DEFAULT_THEME_ID } from '@src/setupMonaco';
 import NotificationsStore from '@stores/NotificationsStore';
 import { logToTagManager } from '@utils/logToTagManager';
-import { signViaExchange } from '@utils/exchange.signer';
 import { SuccessMessage } from '@src/layout/Dialogs/TransactionSigning/SuccessMessage';
 import { SendingMultipleTransactions } from '@src/layout/Dialogs/SendingMultipleTransactions';
 import { stringifyWithTabs } from '@src/layout/Dialogs/TransactionSigning/stringifyWithTabs';
@@ -96,6 +97,7 @@ class TransactionSigning extends React.Component<ITransactionEditorProps, ITrans
                 this.setState({isAwaitingConfirmation: true});
                 this.editor?.updateOptions({readOnly: true});
                 try {
+                    const {signViaExchange} = await import('@utils/exchange.signer');
                     signedTx = await signViaExchange(tx, this.props.settingsStore!.defaultNode.url);
                 } catch (e) {
                     console.error(e);
@@ -172,7 +174,7 @@ class TransactionSigning extends React.Component<ITransactionEditorProps, ITrans
         const apiBase = settingsStore.defaultNode!.url;
         const nodeRequestOptions = settingsStore.nodeRequestOptions;
 
-        const broadcastTx = (tx: any) => broadcast(tx, apiBase, nodeRequestOptions)
+        const broadcastTx = (tx: any) => broadcast(apiBase, tx, nodeRequestOptions)
             .then(tx => {
                 this.onClose();
                 this.showMessage(<SuccessMessage id={tx.id}
@@ -202,7 +204,7 @@ class TransactionSigning extends React.Component<ITransactionEditorProps, ITrans
                     });
 
                     this.showMessage(
-                        `Error occured.\n ERROR: ${JSON.stringify({...e, tx: undefined}, null, 4)}`,
+                        `Broadcast failed.\n${nodeErrorMessage(e)}`,
                         {type: 'error'}
                     );
                 } catch (e) {
@@ -385,6 +387,7 @@ class TransactionSigning extends React.Component<ITransactionEditorProps, ITrans
                             onChange={this.handleEditorChange}
                             editorDidMount={this.editorDidMount}
                             options={{
+                                model: null, // editorDidMount attaches the transaction JSON model.
                                 readOnly: isAwaitingConfirmation,
                                 scrollBeyondLastLine: false,
                                 minimap: {enabled: false},
